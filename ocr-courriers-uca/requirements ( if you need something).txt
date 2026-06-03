@@ -1,0 +1,111 @@
+# ════════════════════════════════════════════════════════════════════════════
+#  Module OCR Courriers UCA — dépendances Python
+#  Compatible Python 3.10 – 3.13
+#
+#  INSTALLATION RAPIDE :
+#    python -m venv venv
+#    source venv/bin/activate         # Linux/macOS
+#    venv\Scripts\activate            # Windows
+#    pip install --upgrade pip
+#    pip install -r requirements.txt
+#    python -m spacy download fr_core_news_md
+#
+#  PRÉ-REQUIS SYSTÈME (hors pip) — voir section finale du fichier
+# ════════════════════════════════════════════════════════════════════════════
+
+
+# ─── 1. API REST (FastAPI) ──────────────────────────────────────────────────
+fastapi>=0.115.0,<1.0
+uvicorn[standard]>=0.30.0       # Serveur ASGI (uvicorn pour dev, gunicorn+uvicorn workers pour prod)
+python-multipart>=0.0.9         # Upload de fichiers via routes POST
+jinja2>=3.1.4                   # Templates HTML (index.html servi par main.py)
+aiofiles>=24.1.0                # Fichiers statiques async (StaticFiles)
+
+
+# ─── 2. Base de données ─────────────────────────────────────────────────────
+sqlalchemy>=2.0.35              # ORM
+aiosqlite>=0.20.0               # Driver async SQLite (dev)
+# psycopg2-binary>=2.9.9        # ← Décommenter pour PostgreSQL (prod)
+
+
+# ─── 3. Configuration ───────────────────────────────────────────────────────
+pydantic>=2.9.0
+pydantic-settings>=2.5.0        # config.py via BaseSettings + .env
+
+
+# ─── 4. OCR — moteurs ───────────────────────────────────────────────────────
+pytesseract>=0.3.13             # Wrapper Python pour Tesseract (binaire système requis)
+# easyocr>=1.7.1                # ← OPTIONNEL : meilleur OCR arabe, +2 Go de modèles
+                                #   Décommenter si OCR_ENGINE="easyocr" ou "hybrid"
+# paddleocr>=2.7.0              # ← OPTIONNEL : meilleur OCR arabe, basé deep learning
+# paddlepaddle>=2.6.0           #   Décommenter ensemble si OCR_ENGINE="paddle"
+
+
+# ─── 5. PDF → Images ────────────────────────────────────────────────────────
+PyMuPDF>=1.24.0                 # fitz — solution 100% Python, recommandée
+pdf2image>=1.17.0               # Alternative via Poppler (fallback)
+
+
+# ─── 6. Pré-traitement d'images ─────────────────────────────────────────────
+opencv-python-headless>=4.10.0  # Version 'headless' (pas de GUI) — léger pour serveur
+Pillow>=10.4.0                  # PIL — chargement/sauvegarde images
+numpy>=1.26.0,<3.0              # numpy 2.x supporté ; éviter 3.0 (breaking changes)
+
+
+# ─── 7. NLP et extraction ───────────────────────────────────────────────────
+regex>=2024.7.24                # Regex avancées (utilisé en complément de `re`)
+python-dateutil>=2.9.0          # Parsing de dates flexibles
+# spacy>=3.7.0                  # ← OPTIONNEL : NER amélioré, mais le code fonctionne sans
+                                #   Si activé : `python -m spacy download fr_core_news_md`
+
+
+# ─── 8. Arabe : reshaping + bidi (pour affichage correct, pas obligatoire) ──
+# arabic-reshaper>=3.0.0        # ← OPTIONNEL : recolle les lettres arabes pour affichage
+# python-bidi>=0.4.2            # ← OPTIONNEL : gestion bidirectionnelle RTL/LTR
+
+
+# ─── 9. Tests (dev uniquement) ──────────────────────────────────────────────
+# pytest>=8.0                   # ← Décommenter pour exécuter les tests unitaires
+# pytest-asyncio>=0.23          # ← Pour tester les endpoints async FastAPI
+# httpx>=0.27                   # ← Client HTTP de test pour FastAPI TestClient
+
+
+# ════════════════════════════════════════════════════════════════════════════
+#  PRÉ-REQUIS SYSTÈME (à installer AVANT `pip install -r requirements.txt`)
+# ════════════════════════════════════════════════════════════════════════════
+#
+#  1. Tesseract OCR v5 + langues fra et ara
+#  ─────────────────────────────────────────
+#  • Ubuntu/Debian :
+#       sudo apt-get install tesseract-ocr tesseract-ocr-fra tesseract-ocr-ara
+#  • macOS :
+#       brew install tesseract tesseract-lang
+#  • Windows :
+#       https://github.com/UB-Mannheim/tesseract/wiki
+#       Cocher "Additional language data (download)" + fra + ara
+#       Recommandé : remplacer fra.traineddata/ara.traineddata par les versions
+#       "best" de https://github.com/tesseract-ocr/tessdata_best
+#
+#  2. Poppler (pour pdf2image, si PyMuPDF n'est pas utilisé)
+#  ─────────────────────────────────────────
+#  • Ubuntu/Debian :     sudo apt-get install poppler-utils
+#  • macOS :             brew install poppler
+#  • Windows :           https://github.com/oschwartz10612/poppler-windows
+#                        Extraire dans C:\poppler, puis ajouter C:\poppler\Library\bin au PATH
+#                        (PyMuPDF rend Poppler optionnel)
+#
+#  3. Modèle spaCy français (seulement si vous décommentez spacy plus haut)
+#  ─────────────────────────────────────────
+#       python -m spacy download fr_core_news_md
+#
+# ════════════════════════════════════════════════════════════════════════════
+#  LANCEMENT
+# ════════════════════════════════════════════════════════════════════════════
+#
+#     uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+#
+#  Interface web  : http://localhost:8000
+#  API Swagger    : http://localhost:8000/docs
+#  API ReDoc      : http://localhost:8000/redoc
+#
+# ════════════════════════════════════════════════════════════════════════════
